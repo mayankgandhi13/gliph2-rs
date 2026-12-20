@@ -53,9 +53,10 @@ module load miniconda3/25.9.1
 if ! "$ENV/bin/Rscript" -e 'invisible(1)' >/dev/null 2>&1; then
   echo "creating conda R environment at $ENV"
   rm -rf "$ENV"
+  # R 4.5 so immGLIPH (Depends: R >= 4.5) installs alongside turboGliph.
   conda create -y -p "$ENV" -c conda-forge --override-channels \
-    r-base=4.4 r-igraph r-stringdist r-dplyr r-visnetwork r-viridis r-stringr \
-    r-doparallel r-foreach r-remotes r-data.table
+    r-base=4.5 r-igraph r-stringdist r-dplyr r-visnetwork r-viridis r-stringr \
+    r-doparallel r-foreach r-remotes r-data.table r-biocmanager
 fi
 export PATH="$ENV/bin:$PATH"
 export R_LIBS_USER="$ENV/lib/R/library"
@@ -66,7 +67,14 @@ Rscript -e '
     install.packages("https://cran.r-project.org/src/contrib/Archive/grr/grr_0.9.5.tar.gz", repos = NULL, type = "source")
   if (!requireNamespace("plotfunctions", quietly = TRUE)) install.packages("plotfunctions")
   if (!requireNamespace("turboGliph", quietly = TRUE)) remotes::install_github("HetzDra/turboGliph", upgrade = "never")
-  library(turboGliph); cat("turboGliph", as.character(packageVersion("turboGliph")), "\n")'
+  library(turboGliph); cat("turboGliph", as.character(packageVersion("turboGliph")), "\n")
+  # immGLIPH (Borcherding), the maintained successor, for the three-way
+  # benchmark. It pulls immApex and BiocParallel from Bioconductor.
+  if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
+  for (pkg in c("BiocParallel", "immApex"))
+    if (!requireNamespace(pkg, quietly = TRUE)) BiocManager::install(pkg, ask = FALSE, update = FALSE)
+  if (!requireNamespace("immGLIPH", quietly = TRUE)) remotes::install_github("BorchLab/immGLIPH", upgrade = "never")
+  library(immGLIPH); cat("immGLIPH", as.character(packageVersion("immGLIPH")), "\n")'
 
 Rscript hpc/export_reference.R "$DATA/reference/reference_list.RData" "$DATA/reference"
 ls -la "$DATA/reference"

@@ -126,11 +126,17 @@ The global-group p-value compares the sample against the reference, so it only h
 
 ```bash
 sbatch hpc/bench_scaling.sbatch    # synthetic size + thread scaling, reproducibility hashes
-sbatch hpc/setup_data.sbatch       # download Emerson 2017 cohort + GLIPH2 references, install turboGliph
+sbatch hpc/setup_data.sbatch       # download Emerson 2017 cohort + GLIPH2 references, install turboGliph + immGLIPH
 hpc/prep_hip.sh DATA_DIR           # pool the 786 repertoires into one GLIPH2-format table
 sbatch hpc/validate.sbatch         # gliph2-rs vs. turboGliph on 2K–100K subsets
+sbatch hpc/benchmark_three_way.sbatch  # measured runtime: gliph2-rs (±scores) vs. turboGliph vs. immGLIPH
 sbatch hpc/run_full_cohort.sbatch  # gliph2-rs on the full 151M-row cohort
 ```
+
+`benchmark_three_way.sbatch` writes `hpc/out/bench3-<jobid>.jsonl`; turn it into
+the measured runtime chart with `python3 hpc/plot_benchmark.py
+hpc/out/bench3-<jobid>.jsonl docs/runtime_vs_immgliph.png`, which replaces the
+modeled figure below.
 
 ## Validation
 
@@ -214,11 +220,14 @@ well before cohort scale.
 
 ![Runtime vs. input size](docs/runtime_vs_immgliph.png)
 
-> **Illustrative model, not a measured benchmark of immGLIPH.** `gliph2-rs`
+> **Illustrative model, not yet a measured benchmark of immGLIPH.** `gliph2-rs`
 > points are measured (hollow markers are interpolated between measured points);
 > immGLIPH publishes no timings, so its curve is modeled from turboGliph's
 > measured pure-R scaling (the shared GLIPH2 reference implementation) and is
-> drawn only where an in-memory R pipeline is feasible. Part of the gap is scope:
+> drawn only where an in-memory R pipeline is feasible. A real three-way
+> benchmark harness ([`hpc/benchmark_three_way.sbatch`](hpc/benchmark_three_way.sbatch)
+> + [`hpc/plot_benchmark.py`](hpc/plot_benchmark.py)) replaces this figure with
+> measured numbers once run on the cluster. Part of the gap is scope:
 > the benchmark runs `gliph2-rs` without the four simulation cluster scores (they
 > are opt-in via `--scores`), whereas turboGliph always computes them. Plot
 > source: [`docs/runtime_vs_immgliph.py`](docs/runtime_vs_immgliph.py).
@@ -240,6 +249,7 @@ well before cohort scale.
 - [x] HLA restriction scoring (deterministic)
 - [x] The four simulation cluster scores (network size, CDR3 length, V gene, clonal expansion), seeded so the full five-score vector is reproducible across runs and thread counts (`--scores`)
 - [ ] Numeric cross-validation of the four simulation scores against turboGliph's run-averaged values
+- [x] Measured three-way runtime benchmark harness (gliph2-rs vs. turboGliph vs. immGLIPH), replacing the modeled figure once run on the cluster
 - [x] R binding (extendr), matching turboGliph group for group
 - [x] Python binding (PyO3), matching the CLI group for group
 - [x] Continuous integration: tests, clippy and formatting on Linux, macOS and Windows;
