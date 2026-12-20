@@ -1,3 +1,4 @@
+import os
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -99,6 +100,6 @@ ax.legend(loc="lower right", frameon=False, fontsize=9.5, handlelength=1.8,
           labelspacing=0.5)
 
 fig.tight_layout()
-out = "/tmp/claude-0/s/806006887142/scratchpad/gliph2rs_vs_immgliph_runtime.png"
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runtime_vs_immgliph.png")
 fig.savefig(out, bbox_inches="tight", facecolor="white")
 print("saved", out)
