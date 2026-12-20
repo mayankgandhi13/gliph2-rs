@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/mayankgandhi13/gliph2-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/mayankgandhi13/gliph2-rs/actions/workflows/ci.yml)
 
-> **Status: working, not yet released.** The engine reproduces turboGliph's GLIPH2 convergence groups exactly on real data (see [Validation](#validation)), scales to a pooled 151M-row cohort, and is usable from the command line, [R](bindings/r/) and [Python](bindings/python/). The R package passes `R CMD check --as-cran` and the Python package passes `twine check`, but neither has been submitted. All five of GLIPH2's cluster scores are available; the four simulation-based ones (opt-in via `--scores`) are computed from a seeded per-group RNG, so unlike turboGliph and immGLIPH they are reproducible between runs and across thread counts — see [HLA restriction](#hla-restriction).
+> **Status: released — v0.1.0.** Published to [crates.io](https://crates.io/crates/gliph2-rs) as `gliph2-rs` and to [PyPI](https://pypi.org/project/gliph2rs/) as `gliph2rs`; the R package installs from GitHub. The engine reproduces turboGliph's GLIPH2 convergence groups exactly on real data (see [Validation](#validation)), scales to a pooled 151M-row cohort, and is usable from the command line, [R](bindings/r/) and [Python](bindings/python/). The R package passes `R CMD check --as-cran` and the Python package passes `twine check`. All five of GLIPH2's cluster scores are available; the four simulation-based ones (opt-in via `--scores`) are computed from a seeded per-group RNG, so unlike turboGliph and immGLIPH they are reproducible between runs and across thread counts — see [HLA restriction](#hla-restriction).
 
 A fast, deterministic Rust reimplementation of the GLIPH2 core engine for clustering T-cell receptors (TCRs) by predicted shared antigen specificity, with bindings for R and Python.
 
@@ -86,8 +86,10 @@ See [its README](bindings/r/README.md).
 [`bindings/python`](bindings/python/) is a Python package (`gliph2rs`, via `PyO3`), built for the pandas-centric tooling around clusTCR and GIANA:
 
 ```bash
-pip install ./bindings/python
+pip install gliph2rs
 ```
+
+(Or from a local checkout: `pip install ./bindings/python`.)
 
 ```python
 import gliph2rs, pandas as pd
@@ -99,6 +101,10 @@ pd.DataFrame(res["groups"])
 Columns and options mirror the R package, including `case`/`control` association and `hla=` restriction scoring. It reproduces the CLI exactly (457 of 457 groups on 4,000 synthetic CDR3s, identical Fisher scores). See [its README](bindings/python/README.md).
 
 ## Usage
+
+Install the CLI from crates.io with `cargo install gliph2-rs`, or add the core
+library to a Rust project with `cargo add gliph2-rs`. To build from a checkout
+instead:
 
 ```bash
 cargo build --release

@@ -4,10 +4,10 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims
 to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.0] - 2026-12-20
 
-Nothing has been released yet; this section lists what is on `main` and will
-make up the first tagged release.
+First public release — `gliph2-rs` on [crates.io](https://crates.io/crates/gliph2-rs)
+and `gliph2rs` on [PyPI](https://pypi.org/project/gliph2rs/).
 
 ### Added
 
