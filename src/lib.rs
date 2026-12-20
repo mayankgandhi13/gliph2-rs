@@ -11,6 +11,7 @@
 pub mod cluster_assembly;
 pub mod convergence;
 pub mod enrichment;
+pub mod graph;
 pub mod io;
 pub mod local_cluster;
 pub mod motif;

@@ -22,6 +22,7 @@ USAGE:
                      [--assoc-max-p P] [--assoc-max-q Q] [--assoc-permute-seed S]]
                     [--hla FILE]
                     [--scores [--seed S] [--sim-depth N] [--gliph-version V]]
+                    [--graph]
   gliph2-rs synth   --n N --out FILE [--seed S] [--reference]
   gliph2-rs expand  --input FILE --factor F --out FILE [--seed S]
 
@@ -58,7 +59,12 @@ extra columns. turboGliph and immGLIPH leave the RNG unseeded, so their
 values drift between runs; here every resample is drawn from a per-group
 stream seeded from --seed (default 42), so the scores are byte-identical
 between runs and across thread counts. --sim-depth sets the resample count
-(default 1000); --gliph-version 1 switches to GLIPH's comparison and total.";
+(default 1000); --gliph-version 1 switches to GLIPH's comparison and total.
+
+--graph also writes the convergence groups as a network for visualization:
+PREFIX_graph.graphml (yEd, Gephi, Cytoscape) and PREFIX_graph.cyjs
+(Cytoscape.js / JSON), a bipartite graph linking each group to its member
+CDR3s, with the group's tag, type, size and scores carried as node data.";
 
 struct Args(Vec<String>);
 
@@ -244,6 +250,14 @@ fn gliph2_cmd(a: &Args) -> Result<(), String> {
     let mut w = BufWriter::new(File::create(format!("{prefix}_groups.tsv")).map_err(|e| e.to_string())?);
     gliph2::convergence::write_groups(&mut w, &rep, &res).map_err(|e| e.to_string())?;
     w.flush().map_err(|e| e.to_string())?;
+    if a.flag("--graph") {
+        let mut g = BufWriter::new(File::create(format!("{prefix}_graph.graphml")).map_err(|e| e.to_string())?);
+        gliph2::graph::write_graphml(&mut g, &rep, &res).map_err(|e| e.to_string())?;
+        g.flush().map_err(|e| e.to_string())?;
+        let mut c = BufWriter::new(File::create(format!("{prefix}_graph.cyjs")).map_err(|e| e.to_string())?);
+        gliph2::graph::write_cytoscape_json(&mut c, &rep, &res).map_err(|e| e.to_string())?;
+        c.flush().map_err(|e| e.to_string())?;
+    }
     let n_local = res.groups.iter().filter(|g| g.kind == gliph2::convergence::GroupType::Local).count();
     let hla = res.hla.map_or(String::new(), |s| {
         format!(
