@@ -80,6 +80,12 @@ jobs:
           working-directory: bindings/r
           extra-packages: any::rcmdcheck
           needs: check
+      - name: Vendor the core crate into the package
+        # R CMD build makes the source tarball before the offline CRAN build,
+        # and the tarball has no repository above it to copy the core crate
+        # from. Ship it inside the package first, or the build fails with
+        # "failed to read rust/core/Cargo.toml".
+        run: tools/sync-core.sh
       - uses: r-lib/actions/check-r-package@v2
         with:
           working-directory: bindings/r
