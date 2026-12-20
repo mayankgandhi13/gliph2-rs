@@ -80,6 +80,10 @@ jobs:
           working-directory: bindings/r
           extra-packages: any::rcmdcheck
           needs: check
+      - uses: r-lib/actions/setup-tinytex@v2
+        # --as-cran builds the PDF reference manual, which needs LaTeX; the
+        # runners have none, so without this the check reports an ERROR
+        # (texi2pdf failed) and a stray gliph2rs-manual.tex.
       - name: Vendor the core crate into the package
         # R CMD build makes the source tarball before the offline CRAN build,
         # and the tarball has no repository above it to copy the core crate
