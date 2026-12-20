@@ -88,7 +88,9 @@ jobs:
         # R CMD build makes the source tarball before the offline CRAN build,
         # and the tarball has no repository above it to copy the core crate
         # from. Ship it inside the package first, or the build fails with
-        # "failed to read rust/core/Cargo.toml".
+        # "failed to read rust/core/Cargo.toml". shell: bash is required on
+        # Windows, where the default run shell is PowerShell.
+        shell: bash
         run: tools/sync-core.sh
       - uses: r-lib/actions/check-r-package@v2
         with:
