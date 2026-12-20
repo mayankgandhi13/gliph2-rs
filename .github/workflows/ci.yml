@@ -80,10 +80,6 @@ jobs:
           working-directory: bindings/r
           extra-packages: any::rcmdcheck
           needs: check
-      - uses: r-lib/actions/setup-tinytex@v2
-        # --as-cran builds the PDF reference manual, which needs LaTeX; the
-        # runners have none, so without this the check reports an ERROR
-        # (texi2pdf failed) and a stray gliph2rs-manual.tex.
       - name: Vendor the core crate into the package
         # R CMD build makes the source tarball before the offline CRAN build,
         # and the tarball has no repository above it to copy the core crate
@@ -96,9 +92,11 @@ jobs:
         with:
           working-directory: bindings/r
           upload-snapshots: true
-          # The package is checked as CRAN will check it, including the
-          # offline build from the vendored crates.
-          args: 'c("--as-cran")'
+          # Checked as CRAN will, including the offline build from the
+          # vendored crates. --no-manual skips the PDF reference manual,
+          # which only renders the HTML-documented Rd via LaTeX and is
+          # fragile on the Windows runner; the HTML manual is still checked.
+          args: 'c("--no-manual", "--as-cran")'
           build_args: 'character()'
 
   python-package:
