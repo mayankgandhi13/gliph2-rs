@@ -60,6 +60,7 @@ fn build_params(p: &Params) -> Gliph2Params {
         min_subjects: p.usize("min_subjects", 0),
         association: None,
         hla: None,
+        scores: None,
     };
     if let (Some(case), Some(control)) = (p.string("case"), p.string("control")) {
         g.association = Some(Association {

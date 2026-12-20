@@ -84,6 +84,7 @@ fn build_params(p: &Params) -> Gliph2Params {
         min_subjects: p.usize("min_subjects", 0),
         association: None,
         hla: None,
+        scores: None,
     };
     // HLA typing arrives as two parallel character vectors.
     let (donors, alleles) = (p.str_vec("hla_donor"), p.str_vec("hla_allele"));
