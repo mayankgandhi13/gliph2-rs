@@ -35,7 +35,7 @@ Faster alternatives such as clusTCR and GIANA exist in Python, but there is no R
 | Enrichment testing | Reference k-mer frequency table built **once**, then deterministic Fisher's exact tests per motif |
 | Cluster assembly | Union-find with a fixed edge order, giving **reproducible** clusters |
 
-**Stays in R/Python:** input parsing and QC, V/J annotation, HLA enrichment statistics, and visualization.
+**Stays in R/Python:** input parsing and QC, V/J annotation, HLA enrichment statistics, and interactive visualization (the core exports GraphML / Cytoscape JSON for the viewer of your choice).
 
 ## Design
 
@@ -112,7 +112,7 @@ cargo build --release
 # -> results_clusters.tsv, results_motifs.tsv
 ```
 
-Input is a GLIPH2-style TSV (`CDR3b  TRBV  TRBJ  CDR3a  subject:condition  count`), a table with VDJtools or AIRR column names, or one CDR3 per line. `--paper-params` uses the values from GLIPH2's distributed parameter files (motif p ≤ 0.001, fold ≥ 10, CDR3 length ≥ 8, all substitutions allowed); without it, turboGliph's code defaults apply. `--gapped` / `--discontinuous` add motifs with one wildcard position, `--fdr` thresholds Benjamini–Hochberg q-values instead of raw p-values, `--hla donors.tsv` scores each group for HLA restriction, and `--scores` adds GLIPH2's four simulation cluster scores and their product (seeded via `--seed`, resample count via `--sim-depth`).
+Input is a GLIPH2-style TSV (`CDR3b  TRBV  TRBJ  CDR3a  subject:condition  count`), a table with VDJtools or AIRR column names, or one CDR3 per line. `--paper-params` uses the values from GLIPH2's distributed parameter files (motif p ≤ 0.001, fold ≥ 10, CDR3 length ≥ 8, all substitutions allowed); without it, turboGliph's code defaults apply. `--gapped` / `--discontinuous` add motifs with one wildcard position, `--fdr` thresholds Benjamini–Hochberg q-values instead of raw p-values, `--hla donors.tsv` scores each group for HLA restriction, `--scores` adds GLIPH2's four simulation cluster scores and their product (seeded via `--seed`, resample count via `--sim-depth`), and `--graph` also writes the groups as a network — `PREFIX_graph.graphml` (yEd, Gephi, Cytoscape) and `PREFIX_graph.cyjs` (Cytoscape.js) — a bipartite group-to-CDR3 graph whose group nodes carry the tag, type, size, Fisher score, q-value and cluster scores for mapping onto node colour and size.
 
 GLIPH2 reports every global group without a significance filter, which on a pooled cohort means tens of millions of groups. The `gliph2` command adds a q-value (`fdr.q`, Benjamini–Hochberg within each group type) and a donor count (`n_subjects`) to every group, and three opt-in filters: `--max-global-p P`, `--max-global-q Q` and `--min-subjects N` (groups spanning at least N donors). All are off by default, so the output still matches turboGliph.
 
@@ -200,13 +200,15 @@ that are tested to return identical groups.
 | Reproducibility | RNG unseeded → scores vary | RNG-based scores vary | **byte-identical at any thread count** |
 | Validation | — | ARI vs. *published* vectors (0.985 / 0.863) | **exact, group-for-group vs. turboGliph** |
 | Single-cell integration | no | **scRepertoire / Seurat / SCE** | no |
-| Network visualization | **visNetwork** | **visNetwork** | TSV / JSON only |
+| Network visualization | **visNetwork** (in-R, interactive) | **visNetwork** (in-R, interactive) | GraphML + Cytoscape JSON export (`--graph`) |
 | Max demonstrated scale | study-scale | study-scale | **151M rows / 74M unique CDR3** |
 
 immGLIPH and turboGliph are the stronger choice when you want GLIPH1 as well as
-GLIPH2, the complete five-score vector, interactive network plots, or a drop-in
-single-cell workflow. `gliph2-rs` is the stronger choice when you need exact
-reproducibility and cohort-scale throughput.
+GLIPH2, the complete five-score vector, interactive in-R network plots, or a
+drop-in single-cell workflow. `gliph2-rs` is the stronger choice when you need
+exact reproducibility and cohort-scale throughput; for visualization it exports
+standard GraphML and Cytoscape JSON (`--graph`) that any network viewer opens,
+rather than rendering plots inside R.
 
 ### Runtime vs. input size
 
@@ -250,6 +252,7 @@ well before cohort scale.
 - [x] The four simulation cluster scores (network size, CDR3 length, V gene, clonal expansion), seeded so the full five-score vector is reproducible across runs and thread counts (`--scores`)
 - [ ] Numeric cross-validation of the four simulation scores against turboGliph's run-averaged values
 - [x] Measured three-way runtime benchmark harness (gliph2-rs vs. turboGliph vs. immGLIPH), replacing the modeled figure once run on the cluster
+- [x] Network export for visualization: GraphML and Cytoscape JSON, with group scores as node data (`--graph`)
 - [x] R binding (extendr), matching turboGliph group for group
 - [x] Python binding (PyO3), matching the CLI group for group
 - [x] Continuous integration: tests, clippy and formatting on Linux, macOS and Windows;
