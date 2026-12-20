@@ -172,6 +172,56 @@ Of the 57 CMV-associated groups, 19 are also HLA-restricted. The strongest, the 
 
 Not yet compared: turboGliph's simulation-based cluster scores (network size, CDR3 length, V gene, clonal expansion, HLA).
 
+## Comparison to other GLIPH packages
+
+Several implementations of the GLIPH / GLIPH2 method exist. The original GLIPH
+(Glanville et al. 2017) is a Perl script; the original GLIPH2 (Huang et al. 2020)
+is a closed binary whose download server is offline and is reachable only through
+its web tool. The two maintained open reimplementations are both **pure R**:
+[turboGliph](https://github.com/HetzDra/turboGliph) (Hetzel et al.) and
+[immGLIPH](https://github.com/BorchLab/immGLIPH) (Borcherding, a Bioconductor
+package that integrates with the scRepertoire single-cell ecosystem).
+
+`gliph2-rs` is the only implementation with a compiled (Rust) core, and the only
+one that exposes a single engine through a CLI, R (extendr) and Python (PyO3)
+that are tested to return identical groups.
+
+| | turboGliph | immGLIPH | **gliph2-rs** |
+|---|---|---|---|
+| Core | Pure R | Pure R | **Rust** core + R/Python bindings |
+| Methods | GLIPH1, GLIPH2, combined | GLIPH1, GLIPH2, custom | GLIPH2 convergence groups |
+| Cluster scores | all 5 (simulation-based) | all 5 (simulation-based, `sim_depth`) | 1 (HLA; deterministic) — the 4 simulation scores are omitted because they are not reproducible |
+| Reproducibility | RNG unseeded → scores vary | RNG-based scores vary | **byte-identical at any thread count** |
+| Validation | — | ARI vs. *published* vectors (0.985 / 0.863) | **exact, group-for-group vs. turboGliph** |
+| Single-cell integration | no | **scRepertoire / Seurat / SCE** | no |
+| Network visualization | **visNetwork** | **visNetwork** | TSV / JSON only |
+| Max demonstrated scale | study-scale | study-scale | **151M rows / 74M unique CDR3** |
+
+immGLIPH and turboGliph are the stronger choice when you want GLIPH1 as well as
+GLIPH2, the complete five-score vector, interactive network plots, or a drop-in
+single-cell workflow. `gliph2-rs` is the stronger choice when you need exact
+reproducibility and cohort-scale throughput.
+
+### Runtime vs. input size
+
+`gliph2-rs` is nearly flat at a ~1 s floor from 2K to 100K CDR3s (dominated by
+loading the 1.19M-sequence reference, not by clustering) and climbs
+near-linearly to the full 151M-row cohort in 4.4 minutes on 64 cores. The pure-R
+tools grow across the whole range — parsing, pairwise comparison and, for the
+cluster scores, a per-cluster simulation loop (`sim_depth`, default 500) all
+scale with input size — and an in-memory R pipeline runs into a memory ceiling
+well before cohort scale.
+
+![Runtime vs. input size](docs/runtime_vs_immgliph.png)
+
+> **Illustrative model, not a measured benchmark of immGLIPH.** `gliph2-rs`
+> points are measured (hollow markers are interpolated between measured points);
+> immGLIPH publishes no timings, so its curve is modeled from turboGliph's
+> measured pure-R scaling (the shared GLIPH2 reference implementation) and is
+> drawn only where an in-memory R pipeline is feasible. Part of the gap is scope:
+> `gliph2-rs` does not compute the four simulation-based cluster scores. Plot
+> source: [`docs/runtime_vs_immgliph.py`](docs/runtime_vs_immgliph.py).
+
 ## Roadmap
 
 - [x] Input parsing + length bucketing
