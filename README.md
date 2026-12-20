@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/mayankgandhi13/gliph2-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/mayankgandhi13/gliph2-rs/actions/workflows/ci.yml)
 
-> **Status: working, not yet released.** The engine reproduces turboGliph's GLIPH2 convergence groups exactly on real data (see [Validation](#validation)), scales to a pooled 151M-row cohort, and is usable from the command line, [R](bindings/r/) and [Python](bindings/python/). The R package passes `R CMD check --as-cran` and the Python package passes `twine check`, but neither has been submitted. Four of GLIPH2's five cluster scores are deliberately not implemented, because they are simulation-based and cannot be reproduced; see [HLA restriction](#hla-restriction).
+> **Status: working, not yet released.** The engine reproduces turboGliph's GLIPH2 convergence groups exactly on real data (see [Validation](#validation)), scales to a pooled 151M-row cohort, and is usable from the command line, [R](bindings/r/) and [Python](bindings/python/). The R package passes `R CMD check --as-cran` and the Python package passes `twine check`, but neither has been submitted. All five of GLIPH2's cluster scores are available; the four simulation-based ones (opt-in via `--scores`) are computed from a seeded per-group RNG, so unlike turboGliph and immGLIPH they are reproducible between runs and across thread counts — see [HLA restriction](#hla-restriction).
 
 A fast, deterministic Rust reimplementation of the GLIPH2 core engine for clustering T-cell receptors (TCRs) by predicted shared antigen specificity, with bindings for R and Python.
 
@@ -112,7 +112,7 @@ cargo build --release
 # -> results_clusters.tsv, results_motifs.tsv
 ```
 
-Input is a GLIPH2-style TSV (`CDR3b  TRBV  TRBJ  CDR3a  subject:condition  count`), a table with VDJtools or AIRR column names, or one CDR3 per line. `--paper-params` uses the values from GLIPH2's distributed parameter files (motif p ≤ 0.001, fold ≥ 10, CDR3 length ≥ 8, all substitutions allowed); without it, turboGliph's code defaults apply. `--gapped` / `--discontinuous` add motifs with one wildcard position, `--fdr` thresholds Benjamini–Hochberg q-values instead of raw p-values, and `--hla donors.tsv` scores each group for HLA restriction.
+Input is a GLIPH2-style TSV (`CDR3b  TRBV  TRBJ  CDR3a  subject:condition  count`), a table with VDJtools or AIRR column names, or one CDR3 per line. `--paper-params` uses the values from GLIPH2's distributed parameter files (motif p ≤ 0.001, fold ≥ 10, CDR3 length ≥ 8, all substitutions allowed); without it, turboGliph's code defaults apply. `--gapped` / `--discontinuous` add motifs with one wildcard position, `--fdr` thresholds Benjamini–Hochberg q-values instead of raw p-values, `--hla donors.tsv` scores each group for HLA restriction, and `--scores` adds GLIPH2's four simulation cluster scores and their product (seeded via `--seed`, resample count via `--sim-depth`).
 
 GLIPH2 reports every global group without a significance filter, which on a pooled cohort means tens of millions of groups. The `gliph2` command adds a q-value (`fdr.q`, Benjamini–Hochberg within each group type) and a donor count (`n_subjects`) to every group, and three opt-in filters: `--max-global-p P`, `--max-global-q Q` and `--min-subjects N` (groups spanning at least N donors). All are off by default, so the output still matches turboGliph.
 
@@ -164,13 +164,13 @@ Results: [`hpc/results/cmv-10881270_*`](hpc/results/).
 
 `--hla donors.tsv` scores every group for HLA restriction: each allele among a group's typed carriers gets a one-sided hypergeometric test against the typed cohort, and the best allele is reported with a q-value (Bonferroni over the alleles tried in the group, then Benjamini–Hochberg across groups). Antigen-specific public TCRs are usually restricted by one allele, so this separates real specificity groups from CDR3s that are merely easy to generate.
 
-Of GLIPH2's five cluster scores this is the only one computed without simulation, so it is exactly reproducible. The other four (network size, CDR3 length, V gene, clonal expansion) compare a cluster against repeated random draws; turboGliph never seeds that RNG, so its values differ between runs and cannot be matched. They are not implemented.
+Of GLIPH2's five cluster scores this is the only one computed without simulation. The other four (network size, CDR3 length, V gene, clonal expansion) compare a cluster against repeated random draws; turboGliph and immGLIPH never seed that RNG, so their values differ between runs. `gliph2-rs` computes the same four, opt-in via `--scores`, from a per-group RNG seeded from `--seed`, so the full five-score vector is byte-identical between runs and across thread counts — the only GLIPH2 implementation for which this holds. (Network size is a deterministic table lookup; the V-gene null uses the sample's own V-gene usage, since the GLIPH2 reference is CDR3-only.) Numeric agreement with turboGliph's run-averaged scores is on the roadmap.
 
 On the full cohort (626 HLA-typed donors) the engine scores 58.0M groups in the same 4.7-minute run, of which 2,923 are restricted at q ≤ 0.05. The scores are unchanged when the CMV labels are permuted, as they must be — HLA scoring never reads those labels.
 
 Of the 57 CMV-associated groups, 19 are also HLA-restricted. The strongest, the `SIGPLEHNE` family, is carried by 42 CMV+ and 0 CMV− donors and every typed carrier is HLA-A\*01 (q = 7×10⁻¹⁵). This agrees with [`hpc/family_hla.py`](hpc/family_hla.py), an independent implementation that reaches the same allele from merged families (44 of 46 carriers, 0.957) rather than single groups.
 
-Not yet compared: turboGliph's simulation-based cluster scores (network size, CDR3 length, V gene, clonal expansion, HLA).
+Not yet cross-validated numerically: the four simulation scores against turboGliph's run-averaged values (turboGliph's are unseeded, so the comparison is against its mean over many runs rather than a single run).
 
 ## Comparison to other GLIPH packages
 
@@ -219,7 +219,8 @@ well before cohort scale.
 > immGLIPH publishes no timings, so its curve is modeled from turboGliph's
 > measured pure-R scaling (the shared GLIPH2 reference implementation) and is
 > drawn only where an in-memory R pipeline is feasible. Part of the gap is scope:
-> `gliph2-rs` does not compute the four simulation-based cluster scores. Plot
+> the benchmark runs `gliph2-rs` without the four simulation cluster scores (they
+> are opt-in via `--scores`), whereas turboGliph always computes them. Plot
 > source: [`docs/runtime_vs_immgliph.py`](docs/runtime_vs_immgliph.py).
 
 ## Roadmap
@@ -236,7 +237,9 @@ well before cohort scale.
 - [x] Full-cohort run (Emerson 2017, 151M rows)
 - [x] Per-group q-values, donor counts and opt-in global-group filters
 - [x] Donor-label association (CMV+ vs CMV−), with permutation, VDJdb and HLA checks
-- [x] HLA restriction scoring (deterministic; the other four GLIPH2 scores are simulation-based — see above)
+- [x] HLA restriction scoring (deterministic)
+- [x] The four simulation cluster scores (network size, CDR3 length, V gene, clonal expansion), seeded so the full five-score vector is reproducible across runs and thread counts (`--scores`)
+- [ ] Numeric cross-validation of the four simulation scores against turboGliph's run-averaged values
 - [x] R binding (extendr), matching turboGliph group for group
 - [x] Python binding (PyO3), matching the CLI group for group
 - [x] Continuous integration: tests, clippy and formatting on Linux, macOS and Windows;

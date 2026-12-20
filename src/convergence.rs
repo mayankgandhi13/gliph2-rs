@@ -70,6 +70,9 @@ pub struct Gliph2Params {
     pub association: Option<Association>,
     /// Score each group for HLA restriction among its donors.
     pub hla: Option<HlaTable>,
+    /// Compute the four GLIPH2 simulation scores (network size, CDR3 length,
+    /// V gene, clonal expansion) and the total, seeded and reproducible.
+    pub scores: Option<crate::scoring::ScoreParams>,
 }
 
 /// HLA typing per donor, keyed by the donor string used in the input's
@@ -161,6 +164,7 @@ impl Default for Gliph2Params {
             min_subjects: 0,
             association: None,
             hla: None,
+            scores: None,
         }
     }
 }
@@ -251,6 +255,14 @@ pub struct ConvergenceGroup {
     /// Bonferroni correction for the alleles tried in that group. Always at
     /// least `hla_p`.
     pub hla_q: f64,
+    /// GLIPH2 simulation scores (see [`crate::scoring`]); `NaN` until scored.
+    /// Each is a probability in (0, 1]; smaller means more enriched.
+    pub network_size: f64,
+    pub cdr3_length: f64,
+    pub vgene: f64,
+    pub clonal_expansion: f64,
+    /// Product of the available scores above (the GLIPH2 total score).
+    pub total: f64,
     /// Member sequence ids, sorted by CDR3 string.
     pub members: Vec<SequenceId>,
 }
@@ -302,6 +314,8 @@ pub struct Gliph2Result {
     /// Allele names indexed by [`ConvergenceGroup::hla_allele`].
     pub hla_alleles: Vec<String>,
     pub hla: Option<HlaSummary>,
+    /// Whether the groups carry the four simulation scores and total.
+    pub scored: bool,
 }
 
 /// Totals for an HLA-scoring run.
@@ -421,6 +435,10 @@ pub fn gliph2(rep: &Repertoire, reference: &[Vec<u8>], p: &Gliph2Params) -> Glip
     result.association = assoc;
     result.hla = hla;
     result.hla_alleles = alleles;
+    if let Some(sp) = p.scores {
+        crate::scoring::score_groups(rep, reference, &mut result.groups, sp);
+        result.scored = true;
+    }
     result
 }
 
@@ -542,6 +560,11 @@ fn local_groups(
                     hla_with_allele: 0,
                     hla_p: f64::NAN,
                     hla_q: f64::NAN,
+                    network_size: f64::NAN,
+                    cdr3_length: f64::NAN,
+                    vgene: f64::NAN,
+                    clonal_expansion: f64::NAN,
+                    total: f64::NAN,
                     members,
                 }
             })
@@ -705,6 +728,11 @@ fn global_components(
             hla_with_allele: 0,
             hla_p: f64::NAN,
             hla_q: f64::NAN,
+            network_size: f64::NAN,
+            cdr3_length: f64::NAN,
+            vgene: f64::NAN,
+            clonal_expansion: f64::NAN,
+            total: f64::NAN,
             members: ms,
         });
     }
@@ -927,6 +955,7 @@ fn annotate_and_filter(rep: &Repertoire, groups: &mut Vec<ConvergenceGroup>, p: 
 pub fn write_groups(w: &mut impl std::io::Write, rep: &Repertoire, res: &Gliph2Result) -> std::io::Result<()> {
     let association = res.association.is_some();
     let hla = res.hla.is_some();
+    let scored = res.scored;
     let mut header = String::from(
         "type\ttag\tcluster_size\tunique_cdr3_sample\tunique_cdr3_ref\tOvE\tfisher.score\tfdr.q\tn_subjects",
     );
@@ -935,6 +964,9 @@ pub fn write_groups(w: &mut impl std::io::Write, rep: &Repertoire, res: &Gliph2R
     }
     if hla {
         header.push_str("\thla.allele\thla.donors\thla.with_allele\thla.p\thla.q");
+    }
+    if scored {
+        header.push_str("\tnetwork.size.score\tcdr3.length.score\tvgene.score\tclonal.expansion.score\ttotal.score");
     }
     writeln!(w, "{header}\tmembers")?;
     for g in &res.groups {
@@ -957,6 +989,18 @@ pub fn write_groups(w: &mut impl std::io::Write, rep: &Repertoire, res: &Gliph2R
         if hla {
             let allele = res.hla_alleles.get(g.hla_allele as usize).map_or("NA", String::as_str);
             write!(w, "{}\t{}\t{}\t{:e}\t{:e}\t", allele, g.hla_donors, g.hla_with_allele, g.hla_p, g.hla_q)?;
+        }
+        if scored {
+            let cell = |x: f64| if x.is_finite() { format!("{x}") } else { "NA".to_string() };
+            write!(
+                w,
+                "{}\t{}\t{}\t{}\t{}\t",
+                cell(g.network_size),
+                cell(g.cdr3_length),
+                cell(g.vgene),
+                cell(g.clonal_expansion),
+                cell(g.total),
+            )?;
         }
         for (i, &m) in g.members.iter().enumerate() {
             if i > 0 {

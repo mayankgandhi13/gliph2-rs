@@ -14,6 +14,7 @@ pub mod enrichment;
 pub mod io;
 pub mod local_cluster;
 pub mod motif;
+pub mod scoring;
 pub mod synthetic;
 
 use std::io::Write;
@@ -25,6 +26,7 @@ pub use enrichment::{benjamini_hochberg, fisher_greater, motif_enrich, Enrichmen
 pub use io::{read_repertoire, read_sequences, Repertoire, Row, SequenceId, TcrRecord};
 pub use local_cluster::{local_cluster, LocalEdge, LocalParams};
 pub use motif::{Kmer, MotifParams, MotifTable};
+pub use scoring::{score_groups, ScoreParams};
 
 #[derive(Debug, Clone, Default)]
 pub struct Params {

@@ -21,6 +21,7 @@ USAGE:
                     [--case COND --control COND [--assoc-min-donors N]
                      [--assoc-max-p P] [--assoc-max-q Q] [--assoc-permute-seed S]]
                     [--hla FILE]
+                    [--scores [--seed S] [--sim-depth N] [--gliph-version V]]
   gliph2-rs synth   --n N --out FILE [--seed S] [--reference]
   gliph2-rs expand  --input FILE --factor F --out FILE [--seed S]
 
@@ -49,7 +50,15 @@ one-sided Fisher p-value and a Benjamini-Hochberg q-value.
 --hla scores each group for HLA restriction: donors typed in FILE (one donor
 per line, `subject:condition` then its alleles) are tested for sharing an
 allele more often among a group's carriers than across the cohort. Unlike
-GLIPH2's simulated cluster scores this needs no RNG and is reproducible.";
+GLIPH2's simulated cluster scores this needs no RNG and is reproducible.
+
+--scores adds GLIPH2's four simulation cluster scores (network.size,
+cdr3.length, vgene, clonal.expansion) and their product (total.score) as
+extra columns. turboGliph and immGLIPH leave the RNG unseeded, so their
+values drift between runs; here every resample is drawn from a per-group
+stream seeded from --seed (default 42), so the scores are byte-identical
+between runs and across thread counts. --sim-depth sets the resample count
+(default 1000); --gliph-version 1 switches to GLIPH's comparison and total.";
 
 struct Args(Vec<String>);
 
@@ -203,6 +212,19 @@ fn gliph2_cmd(a: &Args) -> Result<(), String> {
             return Err(format!("{path}: no donor HLA typings found"));
         }
         p.hla = Some(gliph2::convergence::HlaTable { by_donor });
+    }
+    if a.flag("--scores") {
+        let mut sp = gliph2::ScoreParams::default();
+        if let Some(v) = a.parse("--seed")? {
+            sp.seed = v;
+        }
+        if let Some(v) = a.parse("--sim-depth")? {
+            sp.sim_depth = v;
+        }
+        if let Some(v) = a.parse("--gliph-version")? {
+            sp.gliph_version = v;
+        }
+        p.scores = Some(sp);
     }
     p.local = !a.flag("--no-local");
     p.global = !a.flag("--no-global");
