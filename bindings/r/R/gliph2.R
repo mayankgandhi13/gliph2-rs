@@ -77,7 +77,7 @@
 #' # and valine are interchangeable under BLOSUM62.
 #' cdr3 <- c("CASGIETQYQF", "CASGVETQYQF", "CASSLNTEAFF")
 #' reference <- c("CASSLAPGATNEKLFF", "CASSFGREQYF", "CASSQEGTEAFF")
-#' res <- gliph2(cdr3, reference, local_similarities = FALSE)
+#' res <- gliph2(cdr3, reference, local_similarities = FALSE, n_cores = 2)
 #' res$cluster_properties[, c("type", "tag", "cluster_size", "members")]
 #'
 #' \dontrun{

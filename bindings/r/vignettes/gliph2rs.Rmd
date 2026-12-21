@@ -45,7 +45,7 @@ sample_cdr3 <- c(
   "CASSLNTEAFF"
 )
 
-res <- gliph2(sample_cdr3, reference, local_similarities = FALSE)
+res <- gliph2(sample_cdr3, reference, local_similarities = FALSE, n_cores = 2)
 res$cluster_properties[, c("type", "tag", "cluster_size", "n_subjects")]
 ```
 
@@ -96,7 +96,7 @@ cohort <- data.frame(
 
 assoc <- gliph2(cohort, reference,
   local_similarities = FALSE, all_aa_interchangeable = TRUE,
-  case = "CMV+", control = "CMV-", assoc_min_donors = 2
+  case = "CMV+", control = "CMV-", assoc_min_donors = 2, n_cores = 2
 )
 assoc$cluster_properties[, c("tag", "case_donors", "control_donors", "assoc.p")]
 ```
@@ -118,7 +118,8 @@ names(typing) <- sub(":.*", "", donors)
 hla <- gliph2(
   transform(cohort, patient = sub(":.*", "", patient)),
   reference,
-  local_similarities = FALSE, all_aa_interchangeable = TRUE, hla = typing
+  local_similarities = FALSE, all_aa_interchangeable = TRUE, hla = typing,
+  n_cores = 2
 )
 hla$cluster_properties[, c("tag", "hla.allele", "hla.with_allele", "hla.donors", "hla.p")]
 ```

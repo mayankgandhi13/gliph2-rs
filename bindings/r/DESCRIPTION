@@ -1,9 +1,14 @@
 Package: gliph2rs
 Title: Fast GLIPH2 Convergence Groups for TCR Repertoires
-Version: 0.99.0
-Authors@R:
-    person("Mayank", "Gandhi", email = "gandhi.may@northeastern.edu", role = c("aut", "cre"))
-Author: Mayank Gandhi [aut, cre]
+Version: 0.1.0
+Authors@R: c(
+    person("Mayank", "Gandhi", email = "gandhi.may@northeastern.edu",
+      role = c("aut", "cre", "cph")),
+    person("Authors of the dependency Rust crates", role = "cph",
+      comment = "see inst/AUTHORS for the bundled crates, their authors and licenses"))
+Author: Mayank Gandhi [aut, cre, cph],
+  Authors of the dependency Rust crates [cph] (see inst/AUTHORS for the
+    bundled crates, their authors and licenses)
 Maintainer: Mayank Gandhi <gandhi.may@northeastern.edu>
 Description: Groups T-cell receptor CDR3 beta sequences that are predicted to
     share antigen specificity, following the GLIPH2 method of Huang et al.
@@ -24,7 +29,6 @@ Imports: stats
 Suggests: testthat (>= 3.0.0), knitr, rmarkdown
 VignetteBuilder: knitr
 Config/testthat/edition: 3
-biocViews: Software, ImmunoOncology, Clustering, Classification, Sequencing
 URL: https://github.com/mayankgandhi13/gliph2-rs
 BugReports: https://github.com/mayankgandhi13/gliph2-rs/issues
 Config/roxygen2/version: 8.1.0

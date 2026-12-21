@@ -85,7 +85,7 @@ test_that("results do not depend on thread count", {
     "CASGIETQYQF", "CASGVETQYQF"
   ))
   one <- gliph2(seqs, reference, n_cores = 1)$cluster_properties
-  many <- gliph2(seqs, reference, n_cores = 4)$cluster_properties
+  many <- gliph2(seqs, reference, n_cores = 2)$cluster_properties
   expect_identical(one, many)
 })
 

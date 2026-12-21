@@ -1,6 +1,6 @@
-# gliph2rs 0.99.0
+# gliph2rs 0.1.0
 
-* Initial Bioconductor submission.
+* Initial release.
 * `gliph2()` computes GLIPH2 convergence groups (local motif and global
   Hamming-1 groups) for TCR CDR3-beta repertoires, with group membership
   matching 'turboGliph' exactly.
