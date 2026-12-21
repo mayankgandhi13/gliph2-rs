@@ -99,6 +99,55 @@ jobs:
           args: 'c("--no-manual", "--as-cran")'
           build_args: 'character()'
 
+  # BiocCheck is Bioconductor's own linter, run alongside R CMD check as the R
+  # package is prepared for a Bioconductor submission. It is advisory for now:
+  # the step never fails the build (error.on = "never"), so the warnings and
+  # notes it raises are a checklist to work down without turning main red.
+  # Tighten to error.on = "warning" (then "error") as the list clears. The full
+  # report is uploaded as an artifact.
+  bioccheck:
+    name: BiocCheck (advisory)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: bindings/r/src/rust
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          working-directory: bindings/r
+          extra-packages: |
+            any::rcmdcheck
+            bioc::BiocCheck
+          needs: check
+      - name: Vendor the core crate into the package
+        shell: bash
+        working-directory: bindings/r
+        run: tools/sync-core.sh
+      - name: Build the source tarball
+        run: R CMD build bindings/r
+      - name: Run BiocCheck (advisory — never fails the build yet)
+        shell: Rscript {0}
+        run: |
+          tarball <- list.files(".", pattern = "^gliph2rs_.*\\.tar\\.gz$",
+                                 full.names = TRUE)[1]
+          cat("Running BiocCheck on", tarball, "\n")
+          tryCatch(
+            BiocCheck::BiocCheck(tarball, `error.on` = "never"),
+            error = function(e) message("BiocCheck signalled: ", conditionMessage(e))
+          )
+      - name: Upload the BiocCheck report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bioccheck-report
+          path: "*.BiocCheck/**"
+          if-no-files-found: ignore
+
   python-package:
     name: Python (${{ matrix.os }}, ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
